@@ -2,6 +2,7 @@ const Event = require('../models/Event');
 const Registration = require('../models/Registration');
 const Group = require('../models/Group');
 const AppError = require('../utils/appError');
+const { requireOpenRegistration } = require('../utils/eventStatus');
 const mongoose = require('mongoose');
 
 class RegistrationService {
@@ -125,6 +126,8 @@ class RegistrationService {
       if (!event) {
         throw new AppError('Event not found', 404);
       }
+
+      requireOpenRegistration(event);
 
       // Check overall event capacity
       if (event.current_registrations >= event.capacity) {

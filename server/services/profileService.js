@@ -1,6 +1,7 @@
 const OrganizerProfile = require('../models/OrganizerProfile');
 const ParticipantProfile = require('../models/ParticipantProfile');
 const AppError = require('../utils/appError');
+const { withEventStatus } = require('../utils/eventStatus');
 
 class ProfileService {
   async getProfile(userId, role) {
@@ -82,6 +83,11 @@ class ProfileService {
         .populate('participant_id', 'name')
         .populate('event_id', 'title');
       profileData.reviews = reviews;
+    }
+
+    if (profileData.events) {
+      const now = new Date();
+      profileData.events = profileData.events.map(event => withEventStatus(event.toObject(), now));
     }
 
     // Redact private social links

@@ -40,6 +40,7 @@ const EventDetailsPage = () => {
     () => localStorage.getItem(reviewStorageKey) === 'true'
   );
   const [groupCount, setGroupCount] = useState(0);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     // Wait for auth state to resolve before fetching user-specific data.
@@ -79,7 +80,7 @@ const EventDetailsPage = () => {
         setLoading(false);
       }
     })();
-  }, [id, navigate, user, authLoading]);
+  }, [id, navigate, user, authLoading, reload]);
 
   const handleRegister = async () => {
     if (!token) { navigate('/login'); return; }
@@ -96,6 +97,7 @@ const EventDetailsPage = () => {
         toast('Already registered for this event.');
       } else {
         toast.error(msg);
+        if (err.response?.data?.code === 'REGISTRATION_CLOSED') setReload(value => value + 1);
       }
     } finally { setRegistering(false); }
   };
@@ -118,7 +120,7 @@ const EventDetailsPage = () => {
   if (!event) return null;
 
   const badgeClass = EVENT_TYPE_BADGE[event.type] || 'badge-seminar';
-  const isClosed = new Date(event.date_time) < new Date();
+  const registrationOpen = event.status === 'upcoming';
   const isFull = event.capacity && event.current_registrations >= event.capacity;
   const pct = event.capacity
     ? Math.min(Math.round(((event.current_registrations ?? 0) / event.capacity) * 100), 100)
@@ -177,7 +179,7 @@ const EventDetailsPage = () => {
               {[
                 { icon: Calendar, label: 'Date & Time', value: formatDate(event.date_time) },
                 { icon: Users, label: 'Organizer', value: organizerName },
-                { icon: Tag, label: 'Status', value: isClosed ? 'closed' : event.status },
+                { icon: Tag, label: 'Status', value: event.status },
                 event.capacity && { icon: Users, label: 'Capacity', value: `${event.current_registrations ?? 0} / ${event.capacity}` },
               ].filter(Boolean).map(({ icon: Icon, label, value }) => (
                 <div
@@ -193,7 +195,7 @@ const EventDetailsPage = () => {
                   </div>
                   <p style={{ fontSize: '0.875rem', color: 'var(--text-primary)', fontWeight: '500', lineHeight: '1.4' }}>
                     {label === 'Status' ? (
-                      <span className={`badge badge-${isClosed ? 'completed' : event.status}`}>{value}</span>
+                      <span className={`badge badge-${event.status}`}>{value}</span>
                     ) : value}
                   </p>
                 </div>
@@ -298,7 +300,7 @@ const EventDetailsPage = () => {
                 )
               )}
 
-              {user?.role === 'participant' && event.status === 'upcoming' && !isClosed && (
+              {user?.role === 'participant' && registrationOpen && (
                 <>
                   {/* Register Now button — shown for ALL event types */}
                   <button
@@ -339,7 +341,7 @@ const EventDetailsPage = () => {
                 </>
               )}
 
-              {!user && event.status === 'upcoming' && !isClosed && (
+              {!user && registrationOpen && (
                 <div>
                   <p style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textAlign: 'center', marginBottom: '0.875rem' }}>
                     Sign in to register for this event
@@ -350,10 +352,14 @@ const EventDetailsPage = () => {
                 </div>
               )}
 
-              {user?.role === 'organizer' && !isClosed && (
+              {user?.role === 'organizer' && registrationOpen && (
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-tertiary)', textAlign: 'center' }}>
                   Switch to a participant account to register.
                 </p>
+              )}
+
+              {!registrationOpen && (
+                <p className="registration-closed">Registration closed</p>
               )}
 
               <div style={{
