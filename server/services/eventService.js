@@ -1,5 +1,6 @@
 const Event = require('../models/Event');
 const AppError = require('../utils/appError');
+const { withEventStatus } = require('../utils/eventStatus');
 
 /**
  * Multer (multipart/form-data) does NOT parse bracket notation like
@@ -69,16 +70,22 @@ class EventService {
     eventData.organizer_id = organizerId;
 
     const newEvent = await Event.create(eventData);
-    return newEvent;
+    return withEventStatus(newEvent.toObject());
   }
 
   async getAllEvents(query) {
+    const now = new Date();
     // Build query
     const queryObj = { ...query };
     const excludedFields = ['page', 'sort', 'limit', 'fields', 'search'];
     excludedFields.forEach((el) => delete queryObj[el]);
 
     const filter = { ...queryObj };
+    if (filter.status === 'upcoming' || filter.status === 'closed') {
+      const dateComparison = filter.status === 'closed' ? '$lte' : '$gt';
+      filter.status = { $in: ['upcoming', null] };
+      filter.$and = [{ date_time: { [dateComparison]: now } }];
+    }
     if (query.search) {
       filter.$text = { $search: query.search };
     }
@@ -101,7 +108,11 @@ class EventService {
     ]);
 
     const totalPages = Math.ceil(totalEvents / limit);
-    return { events, totalPages, currentPage: page };
+    return {
+      events: events.map(event => withEventStatus(event, now)),
+      totalPages,
+      currentPage: page,
+    };
   }
 
   async getEventById(eventId) {
@@ -114,7 +125,7 @@ class EventService {
       throw new AppError('No event found with that ID', 404);
     }
 
-    return event;
+    return withEventStatus(event.toObject());
   }
 
   async updateEvent(eventId, organizerId, updateData, file) {
@@ -139,7 +150,8 @@ class EventService {
       runValidators: true,
     });
 
-    return updatedEvent;
+    if (!updatedEvent) throw new AppError('No event found with that ID', 404);
+    return withEventStatus(updatedEvent.toObject());
   }
 
   async deleteEvent(eventId, organizerId) {

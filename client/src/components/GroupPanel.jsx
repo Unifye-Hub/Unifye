@@ -182,7 +182,7 @@ const GroupCard = ({ group, currentUserId, onAction, eventStatus, event, userIsI
   };
 
   const maxMembers = event?.groupConfig?.maxMembers || '∞';
-  const isClosed = event && new Date(event.date_time) < new Date();
+  const isClosed = event.status !== 'upcoming';
   
   return (
     <div style={{
@@ -392,7 +392,7 @@ const GroupPanel = ({ event, currentUserId, onRegisterSuccess }) => {
 
   const { eventType, groupConfig } = event;
   const supportsGroups = eventType === 'GROUP' || eventType === 'BOTH';
-  const isClosed = event && new Date(event.date_time) < new Date();
+  const isClosed = event.status !== 'upcoming';
 
   const fetchGroups = useCallback(async () => {
     try {

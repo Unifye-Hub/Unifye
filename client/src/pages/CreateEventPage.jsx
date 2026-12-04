@@ -98,7 +98,9 @@ const CreateEventPage = () => {
       const fd = new FormData();
       // Append base fields
       const { minMembers, maxMembers, eventType, ...baseFields } = form;
-      Object.entries(baseFields).forEach(([k, v]) => { if (v) fd.append(k, v); });
+      Object.entries(baseFields).forEach(([key, value]) => {
+        if (value) fd.append(key, key === 'date_time' ? new Date(value).toISOString() : value);
+      });
       if (imageFile) fd.append('cover_image', imageFile);
 
       // Append participation mode fields

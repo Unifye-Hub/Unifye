@@ -2,6 +2,7 @@ const Group = require('../models/Group');
 const Event = require('../models/Event');
 const User = require('../models/User'); // Required for friend logic calculations
 const AppError = require('../utils/appError');
+const { requireOpenRegistration } = require('../utils/eventStatus');
 
 function syncStatus(group, maxMembers) {
   if (group.status === 'LOCKED') return;
@@ -208,6 +209,9 @@ class GroupService {
     if (group.status === 'LOCKED') throw new AppError('This group is already registered', 400);
 
     const event = group.eventId;
+    if (!event) throw new AppError('Event not found', 404);
+    requireOpenRegistration(event);
+
     const { minMembers, maxMembers } = event.groupConfig || {};
 
     if (minMembers && group.members.length < minMembers) {
